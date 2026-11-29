@@ -1,6 +1,6 @@
-### JVM 字节码
+### 字节码
 #### python
-不同版本的python字节码会有区别，这里拿一段python代码举例，这里输出的是**Python3.11**的字节码
+不同版本的python字节码会有区别，这里拿一段python代码举例，这里输出的是**Python3.14**的字节码
 ```
 import dis  
 def cal(n):  
@@ -158,9 +158,10 @@ new 新建对象
 getfield 获取实例字段  
 putfield 设置实例字段  
 instanceof 判断类型  
-例子
+### 解题记录
 #### [广东强网杯 2021 个人组]goodpy
-打开附件后查看goodpy，发现是python字节码，其实字节码并没有想象中的复杂，重点看**load和binary打头的字节码**就好了，load一般是加载常量，binary一般是各种运算处理  
+打开附件后查看goodpy，发现是python字节码，其实字节码并没有想象中的复杂，重点看**load和binary打头的字节码**就好了，load一般是加载常量，binary一般是各种运算处理     
+这里的字节码是Python 2.7字节码，和刚才测试的Python版本不同，字节码会存在区别  
 ```
  23         269 LOAD_NAME               10 (ord)
             272 LOAD_NAME                8 (tmp)
@@ -201,7 +202,7 @@ instanceof 判断类型
 ```
 ![](img/ScreenShot_2026-11-28_213913_916.png)
 #### [LitCTF 2025]pickle
-下载附件是一个.pincle文件，pincle就是使用.dill序列化后的Python函数，查资料发现需要用**python的dis和inspect模块**进行处理，刚开始一直出错，后来发现是python版本不匹配  
+下载附件是一个.pinkle文件，pinkle就是使用.dill序列化后的Python函数，查资料发现需要用**python的dis和inspect模块**进行处理，刚开始一直出错，后来发现是python版本不匹配  
 先确定是CPython 3.11编译的，使用anaconda**新建一个3.11的环境**，在该环境下处理，得到原始字节码  
 ```
   5           0 RESUME                   0
@@ -323,7 +324,6 @@ key_ints = [19, 55, 192, 222, 202, 254, 186, 190]
 从10,11能推出用户输入就是decrypted，并且进行了减去6的操作**    
 得到所有操作的信息就能逆向求解  
 ![](img/ScreenShot_2026-11-29_145026_430.png)
-### 解题记录
 #### [SWPUCTF 2025 秋季新生赛]ez_tea
 IDA打开后，似乎找不到函数的位置，先shift F12寻找关键字，发现有一个wrong，在IDAview里选中它选择**交叉引用**(Ctrl+X)找到对应的函数
 ![](img/ScreenShot_2026-11-27_165641_962.png)
@@ -402,7 +402,7 @@ int main()
 }
 ```
 #### [GWCTF 2019]babyvm
-在主函数sub_CD1里发现有好几处操作，但是每一步都占用独立的字节，也就是说函数本身定义了一个字节码，unk_202060存放了操作码  
+在主函数sub_CD1里发现有好几处操作，程序自己实现了一个字节码解释器（VM）。函数本身定义了一个字节码，unk_202060存放了操作码  
 在ida view里查看unk_202060，发现它的**字节范围是从0x2060到0x229e**，还有好几个操作码  
 ![](img/ScreenShot_2026-11-27_203033_427.png)  
 每一个操作码执行的操作对应一个函数，需要**翻译**每一步操作  
@@ -421,7 +421,7 @@ int main()
 ![](img/ScreenShot_2026-11-27_203143_278.png)
 现在需要写代码获取整个sub_CD1对应的字节码，这里借鉴了别人的题解  
 **offset就是对应字节的位置，binascii.b2a_hex是转化为十六进制字符串，前面一段的意思就是读取0x2060到0x229e的所有数据 
-存在文件偏移，此处0x2060 对应 VA0x202060，arr存放字节码数组，result存放反汇编文本，R0,R1,R2都是寄存器**    
+存在文件偏移，此处0x2060 对应 VA0x202060 ，arr存放字节码数组，result存放反汇编文本，R0,R1,R2都是寄存器**    
 ```
 import binascii   
 fd = open("C:/Users/15327/Desktop/addition_file/babyvm.exe", "rb")  
