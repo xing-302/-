@@ -1,6 +1,7 @@
 ### JVM 字节码
 #### python
-不同版本的python字节码会有区别，这里拿一段java代码举例，这里输出的是**Python3.11**的字节码   
+不同版本的python字节码会有区别，这里拿一段python代码举例，这里输出的是**Python3.11**的字节码
+```
 import dis  
 def cal(n):  
     total = 0  
@@ -14,8 +15,10 @@ def cal(n):
     return total  
 if __name__ == "__main__":  
     dis.dis(cal)  
-    raw = cal.__code__.co_code  
+    raw = cal.__code__.co_code
+```
 vscode已经安装了python解释器，可以直接在控制台输出     
+```
   2           RESUME                   0  
   3           LOAD_SMALL_INT           0  
               STORE_FAST               1 (total)  
@@ -46,26 +49,28 @@ vscode已经安装了python解释器，可以直接在控制台输出
               JUMP_BACKWARD           48 (to L1)  
  11   L4:     LOAD_FAST_BORROW         1 (total)  
               RETURN_VALUE
+```
 分析每一处opcode操作码  
-RESUME 函数调用入口
-LOAD_SMALL_INT 压入常量
-LOAD_FAST_BORROW 加载
-STORE_FAST 存储
-POP_JUMP_IF_FALSE 如果不满足，向前跳转
-BINARY_OP 执行计算(取模、+=、-=)
-JUMP_FORWARD 先前跳转
-JUMP_BACKWARD 向后跳转
-COMPARE_OP 比较
-除此之外的常见操作码
-COPY i 复制第i个元素压栈
-SWAP i 交换栈元素
-LOAD_ATTR 取对象属性
-STORE_ATTR 给对象属性赋值
-BUILD_LIST 创建列表
-BUILD_MAP 创建字典
-CHECK_EXC_MATCH except 异常匹配
+RESUME 函数调用入口  
+LOAD_SMALL_INT 压入常量  
+LOAD_FAST_BORROW 加载  
+STORE_FAST 存储  
+POP_JUMP_IF_FALSE 如果不满足，向前跳转  
+BINARY_OP 执行计算(取模、+=、-=)  
+JUMP_FORWARD 先前跳转  
+JUMP_BACKWARD 向后跳转  
+COMPARE_OP 比较  
+除此之外的常见操作码    
+COPY i 复制第i个元素压栈  
+SWAP i 交换栈元素  
+LOAD_ATTR 取对象属性  
+STORE_ATTR 给对象属性赋值  
+BUILD_LIST 创建列表  
+BUILD_MAP 创建字典  
+CHECK_EXC_MATCH except 异常匹配  
 #### java 
 每一个字节opcode的含义是规定好的，这里拿一段java代码举例        
+```
 public class ceshi {  
     public static int sum(int n) {  
         int s = 0;  
@@ -84,9 +89,11 @@ public class ceshi {
             System.out.println("小于等于40");  
         }  
     }  
-}  
+}
+```
 保存为.java文件后，先编译javac ceshi.java，得到ceshi.class编译文件，再反汇编javap -c ceshi.class，在终端成功看到了输出结果
 ![](img/ScreenShot_2026-11-28_150527_847.png)
+```
 Compiled from "ceshi.java"
 public class ceshi {
   public ceshi();
@@ -131,7 +138,8 @@ public class ceshi {
         28: invokevirtual #21                 // Method java/io/PrintStream.println:(Ljava/lang/String;)V
         31: return
 }
-分析每一处opcode操作码
+```
+分析每一处opcode操作码  
 iconst 压栈  
 istore 存储  
 iload 加载int  
@@ -152,7 +160,8 @@ putfield 设置实例字段
 instanceof 判断类型  
 例子
 #### [广东强网杯 2021 个人组]goodpy
-打开附件后查看goodpy，发现是python字节码，其实字节码并没有想象中的复杂，重点看load和binary打头的字节码就好了，load一般是加载常量，binary一般是各种运算处理  
+打开附件后查看goodpy，发现是python字节码，其实字节码并没有想象中的复杂，重点看**load和binary打头的字节码**就好了，load一般是加载常量，binary一般是各种运算处理  
+```
  23         269 LOAD_NAME               10 (ord)
             272 LOAD_NAME                8 (tmp)
             275 LOAD_NAME                6 (i)
@@ -178,32 +187,159 @@ instanceof 判断类型
             562 BINARY_SUBSCR       
             563 LOAD_CONST              20 (119)
             566 INPLACE_XOR         这里是先判断下标模7是否等于1，如果不是就与119进行异或
-就这样把每一步执行的操作都分析出来就可以了，然后逆序操作还原，但还是不对
+```
+就这样把每一步执行的操作都分析出来就可以了，然后逆序操作还原，但还是不对  
 借鉴别人的分析，发现漏分析了一处操作
+```
  42         512 SETUP_LOOP              58 (to 573)
             515 LOAD_NAME                4 (range)
             518 LOAD_NAME                1 (a)
             521 CALL_FUNCTION            1
             524 GET_ITER            
         >>  525 FOR_ITER                44 (to 572)
-            528 STORE_NAME               6 (i)  前面已经设了tmp数组，且三次下标i并分别减1，2，3，这里表示最后三位向前移位
+            528 STORE_NAME               6 (i)  前面已经设了tmp数组，且三次下标i并分别减1，减2，减3，这里表示最后三位向前移位，其他位向后顺延
+```
 ![](img/ScreenShot_2026-11-28_213913_916.png)
+#### [LitCTF 2025]pickle
+下载附件是一个.pincle文件，pincle就是使用.dill序列化后的Python函数，查资料发现需要用**python的dis和inspect模块**进行处理，刚开始一直出错，后来发现是python版本不匹配  
+先确定是CPython 3.11编译的，使用anaconda**新建一个3.11的环境**，在该环境下处理，得到原始字节码  
+```
+  5           0 RESUME                   0
+  6           2 LOAD_GLOBAL              1 (NULL + input)
+             14 LOAD_CONST               1 ('input your flag > ')
+             16 PRECALL                  1
+             20 CALL                     1
+             30 LOAD_METHOD              1 (encode)
+             52 PRECALL                  0
+             56 CALL                     0
+             66 STORE_FAST               0 (user_input)
+  8          68 BUILD_LIST               0
+             70 STORE_FAST               1 (decrypted)
+  9          72 LOAD_GLOBAL              5 (NULL + range)
+             84 LOAD_GLOBAL              7 (NULL + len)
+             96 LOAD_FAST                0 (user_input)
+             98 PRECALL                  1
+            102 CALL                     1
+            112 PRECALL                  1
+            116 CALL                     1
+            126 GET_ITER
+        >>  128 FOR_ITER                34 (to 198)
+            130 STORE_FAST               2 (i)
+ 10         132 LOAD_FAST                0 (user_input)
+            134 LOAD_FAST                2 (i)
+            136 BINARY_SUBSCR
+            146 LOAD_CONST               2 (6)
+            148 BINARY_OP               10 (-)
+            152 STORE_FAST               3 (b)
+ 11         154 LOAD_FAST                1 (decrypted)
+            156 LOAD_METHOD              4 (append)
+            178 LOAD_FAST                3 (b)
+            180 PRECALL                  1
+            184 CALL                     1
+            194 POP_TOP
+            196 JUMP_BACKWARD           35 (to 128)
+ 13     >>  198 BUILD_LIST               0
+            200 LOAD_CONST               3 ((85, 84, 174, 227, 132, 190, 207, 142, 77, 24, 235, 236, 231, 213, 138, 153, 60, 29, 241, 241, 237, 208, 144, 222, 115, 16, 242, 239, 231, 165, 157, 224, 56, 104, 242, 128, 250, 211, 150, 225, 63, 29, 242, 169))
+            202 LIST_EXTEND              1
+            204 STORE_FAST               4 (fflag)
+ 14         206 BUILD_LIST               0
+            208 LOAD_CONST               4 ((19, 55, 192, 222, 202, 254, 186, 190))
+            210 LIST_EXTEND              1
+            212 STORE_FAST               5 (key_ints)
+
+ 16         214 LOAD_CONST               5 (<code object encrypt ... line 16>)
+            216 MAKE_FUNCTION            0
+            218 STORE_FAST               6 (encrypt)
+ 23         220 PUSH_NULL
+            222 LOAD_FAST                6 (encrypt)
+            224 LOAD_FAST                4 (fflag)
+            226 LOAD_FAST                5 (key_ints)
+            228 PRECALL                  2
+            232 CALL                     2
+            242 STORE_FAST               7 (encrypted_flag)
+ 25         244 LOAD_FAST                1 (decrypted)
+            246 LOAD_FAST                7 (encrypted_flag)
+            248 COMPARE_OP               2 (==)
+            254 POP_JUMP_FORWARD_IF_FALSE    17 (to 290)
+ 26         256 LOAD_GLOBAL             11 (NULL + print)
+            268 LOAD_CONST               6 ('Good job! You made it!')
+            270 PRECALL                  1
+            274 CALL                     1
+            284 POP_TOP
+            286 LOAD_CONST               0 (None)
+            288 RETURN_VALUE
+ 28     >>  290 LOAD_GLOBAL             11 (NULL + print)
+            302 LOAD_CONST               7 ("Nah, don't give up!")
+            304 PRECALL                  1
+            308 CALL                     1
+            318 POP_TOP
+            320 LOAD_CONST               0 (None)
+            322 RETURN_VALUE
+```
+```
+ 16           0 RESUME                   0
+ 17           2 BUILD_LIST               0
+              4 STORE_FAST               2 (result)
+ 18           6 LOAD_GLOBAL              1 (NULL + range)
+             18 LOAD_GLOBAL              3 (NULL + len)
+             30 LOAD_FAST                0 (flag_bytes)
+             32 PRECALL                  1
+             36 CALL                     1
+             46 PRECALL                  1
+             50 CALL                     1
+             60 GET_ITER
+        >>   62 FOR_ITER                56 (to 176)
+             64 STORE_FAST               3 (i)
+ 19          66 LOAD_FAST                0 (flag_bytes)
+             68 LOAD_FAST                3 (i)
+             70 BINARY_SUBSCR
+             80 LOAD_FAST                1 (key)
+             82 LOAD_FAST                3 (i)
+             84 LOAD_GLOBAL              3 (NULL + len)
+             96 LOAD_FAST                1 (key)
+             98 PRECALL                  1
+            102 CALL                     1
+            112 BINARY_OP                6 (%)
+            116 BINARY_SUBSCR
+            126 BINARY_OP               12 (^)
+            130 STORE_FAST               4 (b)
+ 20         132 LOAD_FAST                2 (result)
+            134 LOAD_METHOD              2 (append)
+            156 LOAD_FAST                4 (b)
+            158 PRECALL                  1
+            162 CALL                     1
+            172 POP_TOP
+            174 JUMP_BACKWARD           57 (to 62)
+ 21     >>  176 LOAD_FAST                2 (result)
+            178 RETURN_VALUE
+```
+首先从13,14里找到两个数组  fflag = [85, 84, 174, 227, 132, 190, 207, 142, 77, 24, 235, 236, 231, 213, 138, 153,
+         60, 29, 241, 241, 237, 208, 144, 222, 115, 16, 242, 239, 231, 165, 157, 224,
+         56, 104, 242, 128, 250, 211, 150, 225, 63, 29, 242, 169]
+key_ints = [19, 55, 192, 222, 202, 254, 186, 190]
+再找运算操作  
+**从18,19,20及其注释能推出是逐字节异或操作，形成一个新的数组encrypted_flag
+从25能推出是decrypted与encrypted_flag比较，相等则成功  
+从10,11能推出用户输入就是decrypted，并且进行了减去6的操作**    
+得到所有操作的信息就能逆向求解  
+![](img/ScreenShot_2026-11-29_145026_430.png)
 ### 解题记录
 #### [SWPUCTF 2025 秋季新生赛]ez_tea
-IDA打开后，似乎找不到函数的位置，先shift F12寻找关键字，发现有一个wrong，在IDAview里选中它选择交叉引用(Ctrl+X)找到对应的函数
+IDA打开后，似乎找不到函数的位置，先shift F12寻找关键字，发现有一个wrong，在IDAview里选中它选择**交叉引用**(Ctrl+X)找到对应的函数
 ![](img/ScreenShot_2026-11-27_165641_962.png)
-直接调试发现出现弹窗了，那么需要找到写入弹窗的函数，这里没有关键字只能一个一个反编译
+直接调试发现出现弹窗了，那么需要找到**写入弹窗**的函数，这里没有关键字只能一个一个反编译
 ![](img/ScreenShot_2026-11-27_170232_441.png)
-找到这个函数后，还是Ctrl+X交叉引用寻找调用调它的函数，在对应函数里找有关退出的机器指令，一共三处，把这三处指令全部nop掉
+找到这个函数后，还是Ctrl+X交叉引用寻找调用调它的函数，在对应函数里**找有关退出的机器指令，一共三处，把这三处指令全部nop掉**
 ![](img/ScreenShot_2026-11-27_170446_438.png)
 跑过反调试后，IDA 函数窗口里出现了之前没识别出的函数，说明程序已进入正常执行流程  
-sub_7EF658DC1483是主函数，里面的sub_7FF65BDC38B0函数是tea加密,还有一个独立的函数sub_7FF65BDC3320是字符偏移
+**sub_7EF658DC1483**是主函数，里面的**sub_7FF65BDC38B0**函数是tea加密,还有一个独立的函数**sub_7FF65BDC3320**是字符偏移
 ![](img/ScreenShot_2026-11-27_174728_958.png)
 ![](img/ScreenShot_2026-11-27_174820_561.png)
-byte_7FF65BDD0000是密文，而密钥我怎么都找不到。看了别的题解才发现需要动态调试:
+byte_7FF65BDD0000是密文，而密钥我怎么都找不到。看了别的题解才发现需要**动态调试**:
 ![](img/ScreenShot_2026-11-27_172733_787.png)
-在sub_7EF658DC1483主函数Ctrl+X交叉引用，选第二处交叉引用，v6 = sub_7FF65BDC143D(a1: v5)下断点，跟踪v6的值,调试页面的v6即为密钥
+**在sub_7EF658DC1483主函数Ctrl+X交叉引用，选第二处交叉引用，v6 = sub_7FF65BDC143D(a1: v5)下断点，跟踪v6的值,调试页面的v6即为密钥**
 据此进行tea解密和字符偏移，注意循环次数和字符偏移的执行顺序
+```
 #include <stdio.h>  
 #include <stdint.h>  
 #include <string.h>  
@@ -263,13 +399,14 @@ int main()
     string(res);  
     printf("%s\n", res);    
     return 0;   
-}  
+}
+```
 #### [GWCTF 2019]babyvm
 在主函数sub_CD1里发现有好几处操作，但是每一步都占用独立的字节，也就是说函数本身定义了一个字节码，unk_202060存放了操作码  
-在ida view里查看unk_202060，发现它的字节范围是从0x2060到0x229e，还有好几个操作码  
+在ida view里查看unk_202060，发现它的**字节范围是从0x2060到0x229e**，还有好几个操作码  
 ![](img/ScreenShot_2026-11-27_203033_427.png)  
-每一个操作码执行的操作对应一个函数，需要翻译每一步操作  
-0xf1 应该是mov操作，不同的分支执行不同的操作    
+每一个操作码执行的操作对应一个函数，需要**翻译**每一步操作  
+0xf1 应该是mov操作，每条指令长度不同：mov 类 6 字节，其余 1 字节   
 ![](img/ScreenShot_2026-11-27_203039_689.png)
 0xf2 异或操作R0=R0^R1  
 ![](img/ScreenShot_2026-11-27_203056_028.png)
@@ -283,9 +420,9 @@ int main()
 0xf6 线性计算 R0=R2+2R1+3R0  
 ![](img/ScreenShot_2026-11-27_203143_278.png)
 现在需要写代码获取整个sub_CD1对应的字节码，这里借鉴了别人的题解  
-offset就是对应字节的位置，binascii.b2a_hex是转化为十六进制字符串，前面一段的意思就是读取0x2060到0x229e的所有数据 
-存在文件偏移，此处0x2060 对应 VA0x202060  
-arr存放字节码数组，result存放反汇编文本  
+**offset就是对应字节的位置，binascii.b2a_hex是转化为十六进制字符串，前面一段的意思就是读取0x2060到0x229e的所有数据 
+存在文件偏移，此处0x2060 对应 VA0x202060，arr存放字节码数组，result存放反汇编文本，R0,R1,R2都是寄存器**    
+```
 import binascii   
 fd = open("C:/Users/15327/Desktop/addition_file/babyvm.exe", "rb")  
 arr = []  
@@ -333,16 +470,18 @@ while i < len(arr):
         i += 1  
 with open(r"D:\babyvm.txt", "w", encoding="utf-8") as f:
     f.write(result)
+```
 在D:babyvm.txt成功获取字节码  
 ![](img/ScreenShot_2026-11-27_203247_398.png)  
-解读字节码，这里有两段read flag，只有一段是和flag长度相符合的    
-字节码的含义是13,19下标互换，14,18下标互换,15,17下标互换       
+解读字节码，这里有两段read flag，**只有后一段是和flag长度相符合的**  
+**字节码的含义是13,19下标互换，14,18下标互换,15,17下标互换       
 6下标=8下标+2乘以7下标+3乘以6下标，整体乘以12下标     
 7下标=9下标+2乘以8下标+3乘以7下标，整体乘以12下标   
-8下标=10下标+2乘以9下标+3乘以8下标，整体乘以12下标  
+8下标=10下标+2乘以9下标+3乘以8下标，整体乘以12下标**  
 真正的校验是sub_F00位置，byte_202020是密文  
 ![](img/ScreenShot_2026-11-27_203438_213.png)
 根据前面的字节码进行解密，注意暴力枚举时i的范围必须是ASCII值的范围
+```
 re=[105, 69, 42, 55, 9, 23, 197, 11, 92, 114, 51, 118, 51, 33, 116, 49, 95, 51, 115, 114]  
 flag = []  
 for i in range(20):  
@@ -377,3 +516,4 @@ value = ""
 for i in flag:
     value += chr(i)
 print(value)
+```
